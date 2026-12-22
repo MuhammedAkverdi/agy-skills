@@ -17,21 +17,24 @@
 ## Gereksinimler
 
 1. **Google Antigravity** (IDE veya CLI)
-2. **Google AI Pro** aboneliği (medya skilleri için kendi Chrome tarayıcınızda oturumu açık olmalı)
+2. **Google AI Pro** aboneliği (`gemini-*` skilleri için; kendi Chrome tarayıcınızda oturumu açık olmalı)
 3. **`chrome-devtools` MCP eklentisi** (Antigravity Plugins üzerinden kurulu ve aktif)
 4. **`ffmpeg` ve `ffprobe`** (video kare kontrolü, boyutlandırma, şeffaf PNG ve klip birleştirme için)
    - Windows: `winget install Gyan.FFmpeg`
    - macOS: `brew install ffmpeg`
    - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
-5. **Python 3.11+** (`/local-tts` için; ilk kullanımda ayrı bir ortama ~1,5 GB indirir):
+5. **Python 3.11+** (`/local-tts` için; ayrı bir ortama yaklaşık 1,5 GB indirir). Skilleri kurduktan sonra bir kez:
    ```powershell
    powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\local-tts\scripts\setup.ps1" -Warmup
    ```
-6. İsteğe bağlı: **ElevenLabs API anahtarı** (sadece `/elevenlabs-tts` için; ücretsiz plan yeterli). Kendi PowerShell'inizde bir kez çalıştırın, yazdığınız görünmez ve geçmişe kaydedilmez:
+6. `/gemini-reels` yüz kontrolü için `%USERPROFILE%\.face-qa\venv` konumunda ayrı bir Python ortamı: `numpy`, `opencv-python`, `pillow` ve `insightface` (yedek olarak `torch` + `facenet-pytorch`). Bu ortam için pakette kurulum betiği yoktur, elle hazırlanır.
+7. İsteğe bağlı: **ElevenLabs API anahtarı** (sadece `/elevenlabs-tts` için; ücretsiz plan yeterli). Kendi PowerShell'inizde bir kez çalıştırın, yazdığınız görünmez ve geçmişe kaydedilmez:
    ```powershell
    $k = Read-Host "ElevenLabs anahtari" -AsSecureString; [Environment]::SetEnvironmentVariable('ELEVENLABS_API_KEY',[Net.NetworkCredential]::new('',$k).Password,'User')
    ```
-   Not: Ücretsiz planda ElevenLabs kütüphanesindeki anadili Türkçe anlatıcılar API'den kullanılamaz (`paid_plan_required`); hazır sesler (ör. Matilda) çalışır.
+   Not: Ücretsiz planda ElevenLabs kütüphanesindeki anadili Türkçe anlatıcılar API'den kullanılamaz (`paid_plan_required`); hazır sesler (ör. Matilda) çalışır. Ücretsiz plan kişisel/ticari olmayan kullanım içindir; ticari veya sponsorlu yayın ücretli plan ister.
+
+> **Platform:** Skill talimatları Windows ve PowerShell'e göre yazılmıştır. macOS / Linux'ta `install.sh` dosyaları kopyalar, ancak `.ps1` betikleri için `pwsh` gerekir, `/local-tts` ortamı da elle kurulur (`setup.ps1` Windows içindir).
 
 ---
 
@@ -53,9 +56,9 @@ cd agy-skills
 bash install.sh
 ```
 
-### Manuel Kurulum
+Kurulum script'leri aynı isimdeki eski skilleri `skills-backup-<tarih>` klasörüne yedekler, mevcut `usage-log.csv` ve `.env` dosyalarınızı korur. Sadece bazılarını kurmak için: `.\install.ps1 -Only gemini-reels,elevenlabs-tts` veya `bash install.sh gemini-reels elevenlabs-tts`. Skillerin kurulu kopyada kendi yaptığı düzeltmeler yeniden kurulumda yeni sürümle değişir; eskisi yedek klasöründe kalır.
 
-Kurulum script'leri aynı isimdeki eski skilleri `skills-backup-<tarih>` klasörüne yedekler, mevcut `usage-log.csv` ve `.env` dosyalarınızı korur. Sadece bazılarını kurmak için: `.\install.ps1 -Only gemini-reels,elevenlabs-tts` veya `bash install.sh gemini-reels elevenlabs-tts`.
+### Manuel Kurulum
 
 Manuel kurulum için `skills/` klasörünün içindeki skill klasörlerini (`gemini-image`, `gemini-music`, `gemini-video`, `gemini-reels`, `local-tts`, `elevenlabs-tts`, `ui-design`) alt dosyalarıyla birlikte Antigravity'nin global skill dizinine kopyalayın:
 
@@ -78,7 +81,7 @@ Skiller, oturumu zaten açık olan gerçek Chrome tarayıcınızı kontrol eder 
 
 ## Kullanım
 
-Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi yazabilirsiniz:
+Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi yazabilirsiniz. 7 skill'in tamamında bir **kendi kendini revize kuralı** (`Self-Revision on Errors`) vardır: kullanım sırasında bir hata (arayüz/DOM değişikliği, FFmpeg hatası, kalite sorunu vb.) çözüldüğünde ilgili `SKILL.md` güncellenir ve size bildirilir.
 
 ### 1. `/gemini-image` — Görsel Üretme & Düzenleme
 
@@ -110,7 +113,7 @@ Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi 
 /gemini-video Sisli Karadeniz kıyısında gün doğumunda yükselen sinematik drone çekimi
 ```
 
-- Önce Chrome'da 5 saatlik kullanım sınırına göre video aracının açık olup olmadığını **canlı kontrol eder**, konuya özel dinamik ön brifing soruları sorar (en fazla 6) ve **üretmeden önce son onayınızı** alır (yedek olarak Flow Video gerekirse maliyeti ve varsayılan `x1` kilidini bildirir).
+- Önce Chrome'da 5 saatlik kullanım sınırına göre video aracının açık olup olmadığını **canlı kontrol eder**, konuya özel dinamik ön brifing soruları sorar (en fazla 6) ve **üretmeden önce son onayınızı** alır (`direkt` / `sormadan yap` derseniz bu onay atlanabilir). Yedek olarak Flow Video gerekirse maliyeti ve varsayılan `x1` kilidini bildirir, krediyi ancak onayınızla harcar.
 - Üretim bitince videoyu indirir, `ffmpeg` ile **2×2 kare kontrolü** yapar ve sonucu teslim eder.
 - Birden fazla klip üretip `ffmpeg` ile birleştirebilir veya `/gemini-music` ile arka plan müziği ekleyebilir.
 
@@ -121,11 +124,9 @@ Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi 
 ```
 
 - Konu açık bırakıldığında önce 3 farklı türde kanca konsepti sunar; **Anti-AI-Slop** ve 5 noktalı senaryo denetiminden geçmeden prodüksiyona başlamaz.
-- `00-bible` altında karakter/nesne/mekân referans sayfaları üretir; yüz içeren kare (`>= 0.50`) ve video kliplerini (`>= 0.48`) yerel ArcFace (`scripts/face_qa.py`) ile doğrular. Çoklu referans tutarlılığı gerektiğinde tek model kilidiyle **`Omni 1.2 Flash · İçerik öğeleri · x1`** kullanabilir.
+- `00-bible` altında karakter/nesne/mekân referans sayfaları üretir; yüz içeren kare (`>= 0.50`) ve video kliplerini (`>= 0.48`) yerel ArcFace (`scripts/face_qa.py`) ile doğrular. Çoklu referans tutarlılığı gerektiğinde veya Veo kotası bittiğinde, onayınızla ve tek model kilidiyle **`Omni 1.2 Flash · İçerik öğeleri · x1`** kullanabilir (klip başına 24–36 Flow kredisi; skill'deki 2026-11-26 tarihli fiyat).
 - `ffmpeg` ile `24 fps` Kodak Vision3 tarzı renk geçişi, temporal 35mm gren ve %3.5 overscan kırpma uygular; anlatıcı müziğin en az 8 dB üstünde, **altyazı kelime kelime**, başlık ortalı. Tamamını yapmadan önce **16 sn'lik taslağı** onaylatır.
 - Teslim: `final-reels.mp4`, hafif `final-reels-share.mp4` (`CRF 26`), filmik `cover-1080x1920.jpg`, `00-bible/bible-sheet.jpg`, storyboard ve Instagram açıklaması + hashtag'ler.
-
-> **Kendi Kendini Revize Kuralı (`Self-Revision on Errors`):** Paketteki 7 skill'in tamamı, kullanım sırasında karşılaşılan UI/DOM değişiklikleri, FFmpeg/ASS hataları veya kalite sorunları çözüldüğünde ilgili `SKILL.md` dosyasını anında güncelleme kuralı içerir.
 
 ### 5. `/local-tts` — Ücretsiz Türkçe Dış Ses
 
@@ -133,7 +134,7 @@ Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi 
 /local-tts Bu metni sıcak bir erkek sesiyle, yavaş tempoda seslendir
 ```
 
-- Sadece dinleme testinden geçen 3 sesi önerir (`yazgi-male-01`, `yazgi-female-02`, `supertonic-M2`), sahne başına `vo-01.mp3` + `alignment.json` üretir; kelime zamanları ElevenLabs'inkinden ortalama ~0,05 sn sapar.
+- Sadece dinleme testinden geçen 3 sesi önerir (`yazgi-male-01`, `yazgi-female-02`, `supertonic-M2`), sahne başına `vo-01.mp3` + `vo-01.mp3.alignment.json` üretir; kelime zamanları ElevenLabs'inkinden ortalama ~0,05 sn sapar.
 
 ### 6. `/elevenlabs-tts` — ElevenLabs Dış Ses (isteğe bağlı)
 
@@ -141,7 +142,7 @@ Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi 
 /elevenlabs-tts Bu metni sıcak bir kadın sesiyle, yavaş tempoda seslendir
 ```
 
-- Kota ve ses listesini kontrol eder, metni ve sesi onaylatır, sahne başına `vo-01.mp3` + `alignment.json` (altyazı zamanlaması) üretir. Masallarda `-Speed 0.85–0.9` önerir.
+- Kota ve ses listesini kontrol eder, metni ve sesi onaylatır, sahne başına `vo-01.mp3` + `vo-01.mp3.alignment.json` (altyazı zamanlaması) üretir. Masallarda `-Speed 0.85–0.9` önerir.
 
 ### 7. `/ui-design` — Anti-Slop UI & Frontend Tasarımı
 
@@ -157,6 +158,7 @@ Skilleri doğrudan slash komutuyla çağırabilir veya doğal dilde isteğinizi 
   /ui-design critique http://localhost:3000
   /ui-design audit
   ```
+  Görsel yoğunluğu artırmak veya azaltmak için `bolder` / `quieter` de kullanılabilir.
 
 ---
 
